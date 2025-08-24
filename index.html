@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Text Animation Studio</title>
+  <style>
+    :root{
+      --bg1:#0f2027; --bg2:#203a43; --bg3:#2c5364;
+      --card: rgba(0,0,0,0.45);
+      --accent: #1abc9c;
+      --muted: #cbd5e1;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+      color: white;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* Layout */
+    .app {
+      height:100%;
+      display:flex;
+      flex-direction:column;
+    }
+
+    header{
+      padding:16px;
+      text-align:center;
+      font-weight:600;
+      font-size:18px;
+      backdrop-filter: blur(6px);
+      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-bottom: 1px solid rgba(255,255,255,0.03);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .container{
+      flex:1;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:18px;
+      padding:18px;
+      box-sizing:border-box;
+    }
+
+    /* Panels */
+    .panel{
+      background: var(--card);
+      border-radius:12px;
+      padding:14px;
+      display:flex;
+      flex-direction:column;
+      min-height:0; /* allow children to scroll */
+    }
+
+    .panel .title{
+      font-weight:700;
+      margin-bottom:8px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+    }
+
+    textarea{
+      width:100%;
+      flex:1;
+      resize:none;
+      padding:12px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.02);
+      color:var(--muted);
+      font-size:15px;
+      line-height:1.5;
+      outline:none;
+      min-height:120px;
+    }
+
+    /* Output area should center content and be full-screen friendly */
+    .output-wrap{
+      flex:1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:auto;
+      padding:12px;
+    }
+
+    #displayArea{
+      width:100%;
+      max-width:1200px;
+      white-space:pre-wrap;
+      word-wrap:break-word;
+      text-align:left;
+      line-height:1.45;
+      color: white;
+      min-height: 120px;
+    }
+
+    footer.controls{
+      padding:12px 18px;
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:center;
+      background: linear-gradient(90deg, rgba(0,0,0,0.35), rgba(255,255,255,0.02));
+      border-top: 1px solid rgba(255,255,255,0.03);
+    }
+
+    select,input,button{
+      border-radius:8px;
+      padding:8px 10px;
+      border: none;
+      font-size:14px;
+    }
+
+    select,input{
+      background: rgba(0,0,0,0.5);
+      color:var(--muted);
+    }
+
+    button.primary{
+      background:var(--accent);
+      color:#042018;
+      font-weight:700;
+      border-radius:8px;
+      cursor:pointer;
+      padding:9px 14px;
+      border:none;
+    }
+    button.ghost{
+      background:transparent;
+      color:var(--muted);
+      border:1px solid rgba(255,255,255,0.06);
+      cursor:pointer;
+    }
+
+    .row { display:flex; gap:8px; align-items:center; }
+
+    /* Responsive */
+    @media (max-width:900px){
+      .container{ grid-template-columns: 1fr; padding:12px; }
+      #displayArea{ text-align:left; }
+    }
+
+    /* small helper for subtle animations */
+    .token {
+      display:inline-block;
+      will-change:opacity, transform;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>✨ Text Animation Studio — Single File (Ready for GitHub Pages)</header>
+
+    <div class="container">
+      <!-- Left: Input -->
+      <div class="panel" style="min-width:320px;">
+        <div class="title">
+          <div>Input Text</div>
+          <div style="font-size:13px;color:var(--muted)">Paste your text (keeps spacing & line breaks)</div>
+        </div>
+        <textarea id="inputText" placeholder="Paste or type text here..."></textarea>
+
+        <div style="margin-top:10px; display:flex; gap:8px; justify-content:flex-end;">
+          <button class="ghost" id="loadExample">Load Example</button>
+          <button class="ghost" id="copyInput">Copy Input</button>
+        </div>
+      </div>
+
+      <!-- Right: Output -->
+      <div class="panel">
+        <div class="title">
+          <div>Output (Animated)</div>
+          <div style="font-size:13px;color:var(--muted)">Full-screen when playing — adjustable font</div>
+        </div>
+
+        <div class="output-wrap" id="outputWrap">
+          <div id="displayArea" aria-live="polite"></div>
+        </div>
+
+        <div style="margin-top:10px; display:flex; gap:8px; align-items:center; justify-content:space-between;">
+          <div class="row">
+            <label style="font-size:13px;color:var(--muted)">Animation</label>
+            <select id="animationType">
+              <option value="word">Word by Word</option>
+              <option value="line">Line by Line</option>
+              <option value="fade">AI Fade</option>
+              <option value="zoom">AI Zoom</option>
+              <option value="typewriter">Typewriter</option>
+              <option value="instant">Instant (no animation)</option>
+            </select>
+          </div>
+
+          <div class="row">
+            <label style="font-size:13px;color:var(--muted)">Font</label>
+            <input id="fontSize" type="number" value="28" min="12" max="200" style="width:86px"> px
+            <button class="primary" id="playBtn">▶ Play</button>
+            <button class="ghost" id="stopBtn">■ Stop</button>
+            <button class="ghost" id="clearBtn">Clear</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer class="controls">
+      <div style="font-size:13px;color:var(--muted)">Made for students — preserves original text spacing & line breaks.</div>
+    </footer>
+  </div>
+
+  <script>
+    // Elements
+    const inputText = document.getElementById('inputText');
+    const displayArea = document.getElementById('displayArea');
+    const animationType = document.getElementById('animationType');
+    const fontSizeInput = document.getElementById('fontSize');
+    const playBtn = document.getElementById('playBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const loadExample = document.getElementById('loadExample');
+    const copyInput = document.getElementById('copyInput');
+    const outputWrap = document.getElementById('outputWrap');
+
+    let animHandle = null;
+    let isPlaying = false;
+
+    // Utilities to preserve whitespace while tokenizing
+    function tokenizePreserveWhitespace(text) {
+      // splits into sequences of non-whitespace and whitespace, preserving them as tokens
+      return text.split(/(\s+)/);
+    }
+
+    // Line splitting preserving trailing empty lines
+    function splitLines(text) {
+      return text.split(/\n/);
+    }
+
+    function setFontSize(px){
+      displayArea.style.fontSize = px + "px";
+    }
+
+    function clearOutput(){
+      displayArea.innerHTML = "";
+    }
+
+    function stopAnimation(){
+      if(animHandle) {
+        clearInterval(animHandle);
+        animHandle = null;
+      }
+      isPlaying = false;
+    }
+
+    function requestOutputFullscreen(){
+      // Request fullscreen on the output wrapper (user gesture: clicking Play)
+      const el = outputWrap;
+      if(document.fullscreenElement === null && el.requestFullscreen){
+        // try to open fullscreen; ignore errors
+        el.requestFullscreen().catch(()=>{ /* ignore */});
+      }
+    }
+
+    function play(){
+      stopAnimation();
+      const text = inputText.value || "";
+      const anim = animationType.value;
+      const fs = parseInt(fontSizeInput.value) || 28;
+      setFontSize(fs);
+      clearOutput();
+
+      if(!text.trim()){
+        displayArea.innerText = "Please paste some text into the input area.";
+        return;
+      }
+
+      // Fullscreen on play (user gesture)
+      requestOutputFullscreen();
+
+      isPlaying = true;
+
+      if(anim === "instant"){
+        // preserve exact text (no modifications)
+        displayArea.innerText = text;
+        isPlaying = false;
+        return;
+      }
+
+      if(anim === "line"){
+        animateLineByLine(text);
+      } else if(anim === "typewriter"){
+        animateTypewriter(text);
+      } else if(anim === "fade"){
+        animateFadeTokens(text);
+      } else if(anim === "zoom"){
+        animateZoomTokens(text);
+      } else { // word
+        animateWordTokens(text);
+      }
+    }
+
+    // Animations
+
+    // word animation using tokens that include whitespace tokens so original spacing preserved
+    function animateWordTokens(text){
+      const tokens = tokenizePreserveWhitespace(text);
+      let i = 0;
+      animHandle = setInterval(() => {
+        if(i >= tokens.length){
+          clearInterval(animHandle); animHandle = null; isPlaying = false; return;
+        }
+        const t = tokens[i];
+        // if it's whitespace, append as text node for exact preservation
+        if(/\s+/.test(t)){
+          displayArea.appendChild(document.createTextNode(t));
+        } else {
+          const span = document.createElement('span');
+          span.className = 'token';
+          span.innerText = t;
+          displayArea.appendChild(span);
+          // subtle fade-in
+          span.style.opacity = 0;
+          span.style.transition = 'opacity 300ms ease, transform 300ms ease';
+          span.style.transform = 'translateY(6px)';
+          setTimeout(()=>{ span.style.opacity = 1; span.style.transform = 'translateY(0)'; }, 20);
+        }
+        i++;
+      }, 160); // speed per token
+    }
+
+    function animateLineByLine(text){
+      const lines = splitLines(text);
+      let i=0;
+      animHandle = setInterval(() => {
+        if(i >= lines.length){
+          clearInterval(animHandle); animHandle = null; isPlaying = false; return;
+        }
+        const line = lines[i];
+        // append line exactly and then a newline (rendered as <br>)
+        const lineNode = document.createElement('div');
+        lineNode.style.display = 'block';
+        lineNode.innerText = line;
+        displayArea.appendChild(lineNode);
+        i++;
+      }, 700);
+    }
+
+    function animateTypewriter(text){
+      let idx = 0;
+      animHandle = setInterval(()=>{
+        if(idx >= text.length){
+          clearInterval(animHandle); animHandle = null; isPlaying = false; return;
+        }
+        // append next character exactly
+        const ch = text.charAt(idx);
+        displayArea.appendChild(document.createTextNode(ch));
+        idx++;
+      }, 45);
+    }
+
+    function animateFadeTokens(text){
+      const tokens = tokenizePreserveWhitespace(text);
+      let i=0;
+      animHandle = setInterval(()=>{
+        if(i >= tokens.length){
+          clearInterval(animHandle); animHandle = null; isPlaying = false; return;
+        }
+        const t = tokens[i];
+        if(/\s+/.test(t)){
+          displayArea.appendChild(document.createTextNode(t));
+        } else {
+          const span = document.createElement('span');
+          span.className = 'token';
+          span.innerText = t;
+          span.style.opacity = 0;
+          span.style.transition = 'opacity 800ms ease';
+          displayArea.appendChild(span);
+          setTimeout(()=>{ span.style.opacity = 1; }, 20);
+        }
+        i++;
+      }, 220);
+    }
+
+    function animateZoomTokens(text){
+      const tokens = tokenizePreserveWhitespace(text);
+      let i=0;
+      animHandle = setInterval(()=>{
+        if(i >= tokens.length){
+          clearInterval(animHandle); animHandle = null; isPlaying = false; return;
+        }
+        const t = tokens[i];
+        if(/\s+/.test(t)){
+          displayArea.appendChild(document.createTextNode(t));
+        } else {
+          const span = document.createElement('span');
+          span.className = 'token';
+          span.innerText = t;
+          span.style.transform = 'scale(0.2)';
+          span.style.transition = 'transform 400ms cubic-bezier(.2,.9,.2,1)';
+          displayArea.appendChild(span);
+          setTimeout(()=>{ span.style.transform = 'scale(1)'; }, 20);
+        }
+        i++;
+      }, 200);
+    }
+
+    // Controls
+    playBtn.addEventListener('click', ()=>{ play(); });
+    stopBtn.addEventListener('click', ()=>{ stopAnimation(); });
+    clearBtn.addEventListener('click', ()=>{ stopAnimation(); clearOutput(); });
+
+    loadExample.addEventListener('click', ()=>{
+      inputText.value = "This is an example text.\n\nIt preserves spacing and line breaks.\nStudents can paste essays, poems, or notes.\n\n- Each line remains as typed.\n- Animations show text word-by-word, line-by-line, or with AI-styled fades and zooms.";
+    });
+
+    copyInput.addEventListener('click', ()=>{
+      navigator.clipboard.writeText(inputText.value).then(()=>{/* copied */}).catch(()=>{/* ignore */});
+    });
+
+    // preserve font size live
+    fontSizeInput.addEventListener('change', ()=>{
+      setFontSize(fontSizeInput.value);
+    });
+
+    // keyboard shortcut: Ctrl+Enter to play
+    inputText.addEventListener('keydown', (e)=>{
+      if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+        play();
+      }
+    });
+
+    // Make sure pasted text keeps original formatting
+    inputText.addEventListener('paste', (e)=>{
+      // default paste already preserves text; this prevents rich text being injected
+      e.stopPropagation();
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      const start = inputText.selectionStart;
+      const end = inputText.selectionEnd;
+      const before = inputText.value.substring(0,start);
+      const after = inputText.value.substring(end);
+      inputText.value = before + text + after;
+      // place cursor after pasted text
+      const pos = start + text.length;
+      inputText.setSelectionRange(pos,pos);
+    });
+
+    // Accessibility: exit fullscreen on double-click inside output
+    outputWrap.addEventListener('dblclick', ()=>{
+      if(document.fullscreenElement) {
+        document.exitFullscreen().catch(()=>{});
+      }
+    });
+
+    // Initialize small sample
+    inputText.value = "Paste your text here.\nPress ▶ Play (or Ctrl+Enter) to animate.\nClick output area twice to exit fullscreen.";
+    setFontSize(parseInt(fontSizeInput.value));
+  </script>
+</body>
+</html>
